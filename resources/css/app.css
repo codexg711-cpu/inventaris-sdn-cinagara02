@@ -257,6 +257,20 @@ a { color: inherit; text-decoration: none; }
 .profile-details dd { margin: 0; color: #394b63; font-size: 11px; font-weight: 650; overflow-wrap: anywhere; }
 .profile-actions { display: flex; justify-content: flex-end; margin-top: 20px; }
 .category-filters { grid-template-columns: minmax(220px, 1fr) auto; }
+.category-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.category-heading-actions .button { min-height: 42px; padding: 0 13px; }
+.category-import-panel { margin-bottom: 18px; }
+.category-import-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 0 21px 19px; }
+.category-import-form input[type="file"] { max-width: 360px; color: #64748b; font-size: 10px; }
+.category-file-field { color: #46566d; font-size: 10px; font-weight: 700; }
+.category-import-form .field-hint { flex-basis: 100%; }
+.category-import-form .field-error { flex-basis: 100%; }
+.category-import-form .button { min-height: 40px; }
+.category-preview-table { min-width: 620px; }
+.category-preview-table th:first-child { width: 32%; }
+.category-import-errors { margin: 8px 0 0; padding-left: 20px; line-height: 1.7; }
+.category-import-actions { padding: 16px 21px; }
+.category-import-actions form { margin: 0; }
 .category-table { min-width: 790px; }
 .category-table .column-category-name { width: 28%; }
 .category-table .column-category-description { width: 34%; }

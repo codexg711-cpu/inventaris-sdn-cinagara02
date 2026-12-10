@@ -6,7 +6,11 @@
     <div class="page-heading user-page-heading">
         <div><span class="eyebrow">DATA MASTER</span><h1>Kategori Barang</h1><p>Kelompokkan inventaris sekolah agar data lebih mudah ditata.</p></div>
         @if ($role === 'admin')
-            <a class="button button-primary add-user-button" href="{{ route('admin.categories.create') }}"><span aria-hidden="true">＋</span> Tambah kategori</a>
+            <div class="category-heading-actions">
+                <a class="button button-secondary" href="{{ route('admin.categories.import.template') }}">Unduh template Excel</a>
+                <a class="button button-secondary" href="#import-kategori">Import Excel</a>
+                <a class="button button-primary add-user-button" href="{{ route('admin.categories.create') }}"><span aria-hidden="true">＋</span> Tambah kategori</a>
+            </div>
         @endif
     </div>
 
@@ -15,6 +19,20 @@
     @endif
     @if (session('error'))
         <div class="management-alert alert-error" role="alert">{{ session('error') }}</div>
+    @endif
+
+    @if ($role === 'admin')
+        <section class="management-panel category-import-panel" id="import-kategori" aria-labelledby="import-kategori-heading">
+            <div class="management-panel-heading"><div><h2 id="import-kategori-heading">Import kategori dari Excel</h2><p>Gunakan kolom nama_kategori dan deskripsi. Maksimal 500 baris, file sampai 5 MB.</p></div></div>
+            <form class="category-import-form" method="POST" action="{{ route('admin.categories.import.preview') }}" enctype="multipart/form-data">
+                @csrf
+                <label class="category-file-field" for="category-import-file">Pilih file Excel (.xlsx, .xls, .csv)</label>
+                <input id="category-import-file" name="file" type="file" accept=".xlsx,.xls,.csv" required aria-describedby="category-file-help">
+                <small id="category-file-help" class="field-hint">Pastikan baris pertama berisi header sesuai template.</small>
+                @error('file')<small class="field-error">{{ $message }}</small>@enderror
+                <button class="button button-primary" type="submit">Pratinjau data</button>
+            </form>
+        </section>
     @endif
 
     <section class="management-panel">

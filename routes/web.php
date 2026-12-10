@@ -1,15 +1,15 @@
 <?php
 
-use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LoanController;
+use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReturnController;
 use App\Http\Middleware\PreventBrowserBackCache;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -59,9 +59,19 @@ Route::middleware(['auth', PreventBrowserBackCache::class])->group(function () {
         ->name('kepsek.dashboard');
 
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
+        Route::get('diagnostics/php-extensions', fn () => response()->json([
+            'php_version' => PHP_VERSION,
+            'extensions' => [
+                'zip' => extension_loaded('zip'),
+                'gd' => extension_loaded('gd'),
+            ],
+        ]))->name('diagnostics.php-extensions');
         Route::resource('users', UserController::class)->except('show');
         Route::get('categories/create', [CategoryController::class, 'create'])->name('categories.create');
         Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::get('categories/import/template', [CategoryController::class, 'downloadTemplate'])->name('categories.import.template');
+        Route::post('categories/import/preview', [CategoryController::class, 'previewImport'])->name('categories.import.preview');
+        Route::post('categories/import', [CategoryController::class, 'import'])->name('categories.import');
         Route::get('categories/{category}/edit', [CategoryController::class, 'edit'])->name('categories.edit');
         Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
         Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');

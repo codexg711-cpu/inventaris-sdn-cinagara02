@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -134,7 +135,9 @@ class CategoryManagementTest extends TestCase
                 $this->get(route('admin.categories.create'))->assertOk();
             } else {
                 $this->get(route('admin.categories.create'))->assertForbidden();
+                $this->get(route('admin.categories.import.template'))->assertForbidden();
                 $this->post(route('admin.categories.store'), [])->assertForbidden();
+                $this->post(route('admin.categories.import.preview'), [])->assertForbidden();
                 $this->get(route('admin.categories.edit', $category))->assertForbidden();
                 $this->put(route('admin.categories.update', $category), [])->assertForbidden();
                 $this->delete(route('admin.categories.destroy', $category))->assertForbidden();
@@ -158,6 +161,68 @@ class CategoryManagementTest extends TestCase
             ->assertSee('2 ')
             ->assertSee('barang')
             ->assertDontSee($other->name);
+    }
+
+    public function test_admin_can_preview_and_import_categories_from_spreadsheet(): void
+    {
+        $this->actingAs($this->createUser('admin'), 'web');
+        $existingCategory = $this->createCategory('Kategori Tetap '.Str::uuid());
+        $existingItem = $this->createItem($existingCategory);
+        $file = UploadedFile::fake()->createWithContent('kategori.csv', "nama_kategori,deskripsi\nPeralatan Olahraga,Perlengkapan olahraga\n");
+
+        $previewResponse = $this->post(route('admin.categories.import.preview'), ['file' => $file])
+            ->assertOk()
+            ->assertSee('Peralatan Olahraga')
+            ->assertSee('Perlengkapan olahraga');
+
+        $this->post(route('admin.categories.import'), ['token' => $previewResponse->viewData('token')])
+            ->assertRedirect(route('categories.index'))
+            ->assertSessionHas('success', '1 kategori berhasil diimpor.');
+
+        $this->assertDatabaseHas('categories', [
+            'name' => 'Peralatan Olahraga',
+            'description' => 'Perlengkapan olahraga',
+        ]);
+        $this->assertModelExists($existingCategory);
+        $this->assertModelExists($existingItem);
+    }
+
+    public function test_admin_can_download_the_excel_template(): void
+    {
+        $this->actingAs($this->createUser('admin'), 'web');
+
+        $response = $this->get(route('admin.categories.import.template'))->assertOk();
+
+        $response->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->assertSame('PK', substr($response->streamedContent(), 0, 2));
+    }
+
+    public function test_duplicate_names_in_spreadsheet_prevent_import(): void
+    {
+        $this->actingAs($this->createUser('admin'), 'web');
+        $file = UploadedFile::fake()->createWithContent('kategori.csv', "nama_kategori,deskripsi\nAlat Tulis,Pensil\nalat tulis,Pulpen\n");
+
+        $this->post(route('admin.categories.import.preview'), ['file' => $file])
+            ->assertOk()
+            ->assertSee('nama kategori duplikat di dalam file')
+            ->assertDontSee('Import 1 kategori');
+
+        $this->assertDatabaseMissing('categories', ['name' => 'Alat Tulis']);
+    }
+
+    public function test_import_rolls_back_all_new_rows_if_a_name_conflicts_after_preview(): void
+    {
+        $this->actingAs($this->createUser('admin'), 'web');
+        $file = UploadedFile::fake()->createWithContent('kategori.csv', "nama_kategori,deskripsi\nKategori Baru,Deskripsi baru\nNama Bentrok,Deskripsi bentrok\n");
+        $previewResponse = $this->post(route('admin.categories.import.preview'), ['file' => $file])->assertOk();
+        $this->createCategory('Nama Bentrok');
+
+        $this->post(route('admin.categories.import'), ['token' => $previewResponse->viewData('token')])
+            ->assertRedirect(route('categories.index'))
+            ->assertSessionHas('error', 'Import dibatalkan karena nama kategori sudah terdaftar. Data tidak berubah.');
+
+        $this->assertDatabaseMissing('categories', ['name' => 'Kategori Baru']);
+        $this->assertDatabaseHas('categories', ['name' => 'Nama Bentrok']);
     }
 
     private function createUser(string $role): User
