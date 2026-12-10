@@ -59,13 +59,6 @@ Route::middleware(['auth', PreventBrowserBackCache::class])->group(function () {
         ->name('kepsek.dashboard');
 
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
-        Route::get('diagnostics/php-extensions', fn () => response()->json([
-            'php_version' => PHP_VERSION,
-            'extensions' => [
-                'zip' => extension_loaded('zip'),
-                'gd' => extension_loaded('gd'),
-            ],
-        ]))->name('diagnostics.php-extensions');
         Route::resource('users', UserController::class)->except('show');
         Route::get('categories/create', [CategoryController::class, 'create'])->name('categories.create');
         Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
